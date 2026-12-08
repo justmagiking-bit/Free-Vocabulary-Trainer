@@ -96,6 +96,39 @@ ol li{margin:8px 0}
 @keyframes inNext{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
 @keyframes inPrev{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:no-preference){.in-next{animation:inNext .22s}.in-prev{animation:inPrev .22s}}
+.sub-tabs:not(.levels){max-width:100%;overflow-x:auto}
+.sub-tabs:not(.levels) .sub-tab{padding:7px 12px;white-space:nowrap}
+.count{display:inline-block;min-width:1.4em;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--line);font-size:.78rem;line-height:1.5;text-align:center}
+.sub-tab[aria-selected=true] .count{background:#fff}
+.ac-wrap{position:relative;flex:1;min-width:0}
+.ac-wrap input{width:100%}
+#suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:4px;list-style:none;background:#fff;border:1.5px solid var(--ink);border-radius:10px;box-shadow:0 10px 24px rgba(19,38,58,.18);max-height:300px;overflow-y:auto}
+#suggest li{padding:9px 12px;border-radius:6px;cursor:pointer;font-size:1.02rem}
+#suggest li b{font-weight:600;color:var(--accent)}
+#suggest li:hover,#suggest li[aria-selected=true]{background:var(--hi)}
+.btn.learnt{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.learnt:hover{background:#0a5459}
+.done-card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:14px 16px;margin-bottom:12px}
+.dc-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dc-head h3{margin:0;font:600 1.5rem var(--serif)}
+.dc-def{margin-top:6px;font-family:var(--serif);font-size:1.08rem;white-space:pre-line}
+.dc-notes{margin-top:8px;padding:8px 10px;background:#fff9de;border-radius:6px;font-size:.95rem;white-space:pre-line}
+.dc-notes b{display:block;font-size:.8rem;color:var(--muted);margin-bottom:2px}
+.quick{margin:10px 0 4px;padding:10px 12px;background:var(--hi);border-radius:8px;font-size:1.08rem}
+.quick b{display:block;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.ex-line{margin-top:12px;font:italic 400 1.05rem var(--serif);color:var(--muted)}
+.topic-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1.5px solid var(--ink);background:#fff;padding:7px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:.95rem}
+.chip[aria-selected=true]{background:var(--ink);color:#fff}
+.chip.word{font:500 1.08rem var(--serif);border-color:var(--line);padding:6px 15px}
+.chip.word:hover{border-color:var(--ink)}
+.chip.word[aria-pressed=true]{background:var(--hi);border-color:var(--ink)}
+.g-info{margin:0 0 12px;padding:10px 12px;background:#fff;border-left:4px solid var(--accent);border-radius:6px}
+.g-words{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.g-meaning{font:400 1.2rem/1.45 var(--serif);margin:10px 0 0}
+.ex-add{display:flex;gap:8px;padding:10px 18px 10px 60px;border-top:1px dashed var(--line);background:var(--card)}
+.ex-add input{flex:1;min-width:0;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-family:var(--serif);font-size:1rem}
+@media(max-width:480px){.ex-add{padding-left:44px}}
 @media(max-width:480px){.card::before{left:30px}.card-top,.card-bottom{padding-left:44px}}
 </style>
 </head>
@@ -107,12 +140,17 @@ ol li{margin:8px 0}
   <div class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" id="t-dict" aria-selected="true" aria-controls="p-dict">Dictionary</button>
     <button class="tab" role="tab" id="t-flash" aria-selected="false" aria-controls="p-flash">Flashcards</button>
+    <button class="tab" role="tab" id="t-gram" aria-selected="false" aria-controls="p-gram">Grammar</button>
   </div>
 
   <!-- DICTIONARY -->
   <section id="p-dict" role="tabpanel" aria-labelledby="t-dict">
     <form class="search" id="searchForm" role="search">
-      <input id="q" type="search" placeholder="Search a word, e.g. ephemeral" aria-label="Search a word" autocomplete="off" required>
+      <div class="ac-wrap">
+        <input id="q" type="search" placeholder="Search a word, e.g. ephemeral" aria-label="Search a word" autocomplete="off" spellcheck="false" required
+               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
+        <ul id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+      </div>
       <button class="btn primary" type="submit">Search</button>
     </form>
     <div id="dictOut" aria-live="polite"></div>
@@ -121,8 +159,9 @@ ol li{margin:8px 0}
   <!-- FLASHCARDS -->
   <section id="p-flash" role="tabpanel" aria-labelledby="t-flash" hidden>
     <div class="sub-tabs" role="tablist" aria-label="Flashcard modes">
-      <button class="sub-tab" role="tab" id="s-prac" aria-selected="true">Random practice</button>
-      <button class="sub-tab" role="tab" id="s-cust" aria-selected="false">My cards</button>
+      <button class="sub-tab" role="tab" id="s-prac" aria-selected="true">Random Practice</button>
+      <button class="sub-tab" role="tab" id="s-cust" aria-selected="false">My Cards <span class="count" id="cCount">0</span></button>
+      <button class="sub-tab" role="tab" id="s-done" aria-selected="false">Completed <span class="count" id="dCount">0</span></button>
     </div>
 
     <div id="prac">
@@ -148,6 +187,19 @@ ol li{margin:8px 0}
         <p class="status" id="addStatus" aria-live="polite" style="margin:10px 0 0"></p>
       </form>
     </div>
+
+    <div id="done" hidden>
+      <div id="doneOut"></div>
+    </div>
+  </section>
+
+  <!-- GRAMMAR -->
+  <section id="p-gram" role="tabpanel" aria-labelledby="t-gram" hidden>
+    <p class="level-note" style="margin:0 0 10px">Tap a topic, then tap a word.</p>
+    <div class="topic-row" id="gTopics" role="tablist" aria-label="Grammar topics"></div>
+    <p class="g-info" id="gInfo"></p>
+    <div class="g-words" id="gWords"></div>
+    <div id="gDef" aria-live="polite"></div>
   </section>
 </div>
 
@@ -162,30 +214,60 @@ const store = {
 
 /* ---------- tabs ---------- */
 function select(btns, active){ btns.forEach(b => b.setAttribute('aria-selected', b === active)); }
-$('#t-dict').onclick = () => { select([$('#t-dict'),$('#t-flash')], $('#t-dict')); $('#p-dict').hidden = false; $('#p-flash').hidden = true; };
-$('#t-flash').onclick = () => { select([$('#t-dict'),$('#t-flash')], $('#t-flash')); $('#p-dict').hidden = true; $('#p-flash').hidden = false; };
-$('#s-prac').onclick = () => { select([$('#s-prac'),$('#s-cust')], $('#s-prac')); $('#prac').hidden = false; $('#cust').hidden = true; };
-$('#s-cust').onclick = () => { select([$('#s-prac'),$('#s-cust')], $('#s-cust')); $('#prac').hidden = true; $('#cust').hidden = false; renderCustom(); };
+function showMain(name){
+  [['dict','#t-dict'],['flash','#t-flash'],['gram','#t-gram']].forEach(([id, btn]) => {
+    $('#p-' + id).hidden = id !== name; $(btn).setAttribute('aria-selected', id === name);
+  });
+}
+$('#t-dict').onclick = () => showMain('dict');
+$('#t-flash').onclick = () => showMain('flash');
+$('#t-gram').onclick = () => showMain('gram');
+function showSub(name){
+  [['prac','#s-prac'],['cust','#s-cust'],['done','#s-done']].forEach(([id, btn]) => {
+    $('#' + id).hidden = id !== name; $(btn).setAttribute('aria-selected', id === name);
+  });
+  if (name === 'cust') renderCustom();
+  if (name === 'done') renderDone();
+}
+$('#s-prac').onclick = () => showSub('prac');
+$('#s-cust').onclick = () => showSub('cust');
+$('#s-done').onclick = () => showSub('done');
 
 /* ---------- custom cards data (shared with dictionary "save") ---------- */
 let custom = store.get('wb_custom', []);
 let cIdx = 0, cShow = false;
 const saveCustom = () => store.set('wb_custom', custom);
+let completed = store.get('wb_done', []);
+const saveDone = () => store.set('wb_done', completed);
+function normCard(c){                       // older cards stored the example inside the definition
+  if (c.def && c.def.includes('\nExample: ')) { const p = c.def.split('\nExample: '); c.def = p[0]; c.ex = c.ex || p[1]; }
+  c.ex = c.ex || ''; return c;
+}
+custom.forEach(normCard); completed.forEach(normCard);
+function updateCounts(){ $('#cCount').textContent = custom.length; $('#dCount').textContent = completed.length; }
 
 /* ---------- add to My Cards (shared) ---------- */
-function addToMyCards(term, def, notes){
+function addToMyCards(term, def, notes, ex){
   term = term.trim(); notes = (notes || '').trim();
-  const hit = custom.find(c => c.term.toLowerCase() === term.toLowerCase());
+  const key = term.toLowerCase();
+  let hit = custom.find(c => c.term.toLowerCase() === key);
+  if (!hit) {                                   // word was already learnt: bring it back to My Cards
+    const k = completed.findIndex(c => c.term.toLowerCase() === key);
+    if (k > -1) { hit = completed.splice(k, 1)[0]; delete hit.learntAt; custom.push(hit); saveDone(); }
+  }
   let result = 'added';
   if (hit) {
     result = 'updated';
     if (!hit.def) hit.def = def;
+    if (!hit.ex && ex) hit.ex = ex;
     if (notes && !hit.notes.includes(notes)) hit.notes = hit.notes ? hit.notes + '\n' + notes : notes;
   } else {
-    custom.push({ id: Date.now(), term, def, notes });
+    hit = { id: Date.now(), term, def, ex: ex || '', notes };
+    custom.push(hit);
   }
+  ensureExample(hit);
   const ok = saveCustom();
-  renderCustom();
+  renderCustom(); renderDone();
   return ok ? result : 'failed';
 }
 function flashButton(btn, result){
@@ -276,14 +358,14 @@ function renderEntries(data){
       return `<div class="pos">${esc(m.partOfSpeech)}</div><ol>${defs}</ol>` +
         (syn.length ? `<div class="syn"><b>Similar:</b> ${syn.map(esc).join(', ')}</div>` : '');
     }).join('');
-    const def = (en.meanings || []).slice(0, 3).map(m => {
-      const d = m.definitions && m.definitions[0] ? m.definitions[0].definition : '';
-      return d ? `(${m.partOfSpeech}) ${d}` : '';
-    }).filter(Boolean).join('\n');
-    dictData.push({ word: en.word, def });
+    const def = defFromEntry(en);
+    const easy = easyDef(en);
+    const quick = easy ? `<div class="quick"><b>Quick meaning</b>${esc(easy.text)}</div>` : '';
+    dictData.push({ word: en.word, def, ex: easy ? easy.example : '' });
     return `<article class="entry">
       <div class="head"><h2>${esc(en.word)}</h2><span class="phon">${esc(phon)}</span>
         ${audio ? `<button class="btn small" data-audio="${esc(audio.audio)}">Listen</button>` : ''}</div>
+      ${quick}
       ${meanings}
       <div class="save-row">
         <label for="dn${i}">My notes (optional)</label>
@@ -299,102 +381,102 @@ $('#dictOut').addEventListener('click', e => {
   const b = e.target.closest('[data-add]');
   if (b) {
     const i = +b.dataset.add, d = dictData[i];
-    flashButton(b, addToMyCards(d.word, d.def, $('#dn' + i).value));
+    flashButton(b, addToMyCards(d.word, d.def, $('#dn' + i).value, d.ex));
   }
 });
 
 /* ---------- random practice: 10 words a day by level ---------- */
 const RAW = {
-beginner: `brave|Ready to face danger or pain without fear.
-curious|Eager to learn or know something.
-gentle|Soft and kind in the way you act or touch.
-honest|Telling the truth; not lying or cheating.
-journey|A trip from one place to another, usually a long one.
-familiar|Well known to you; often seen or heard.
-borrow|To take something and give it back later.
-enormous|Very, very large.
-polite|Showing good manners and respect for others.
-delicious|Having a very pleasant taste or smell.
-ancient|Very old; from a long time ago.
-recipe|Instructions for cooking a particular dish.
-silent|Making no sound; completely quiet.
-narrow|Small in width; not wide.
-protect|To keep someone or something safe from harm.
-whisper|To speak very softly, using your breath.
-advice|A suggestion about what someone should do.
-crowded|Full of too many people or things.
-essential|Absolutely necessary; you cannot do without it.
-volunteer|A person who offers to do something without being paid.
-ordinary|Normal; not special or unusual.
-imagine|To form a picture or idea in your mind.
-predict|To say what you think will happen in the future.
-scatter|To throw or spread things in many directions.
-vivid|Very bright and clear, like a strong color or memory.
-generous|Happy to give more than is expected.
-anxious|Worried or nervous about something.
-harvest|To gather crops when they are ripe.
-shelter|A place that protects you from weather or danger.
-tremble|To shake slightly, from fear, cold or excitement.`,
-intermediate: `reluctant|Unwilling and hesitant to do something.
-adequate|Enough, or good enough, for a purpose.
-inevitable|Certain to happen; impossible to avoid.
-plausible|Seeming reasonable and likely to be true.
-contemplate|To think about something deeply and for a long time.
-diligent|Careful and hard-working.
-abundant|Existing in large amounts; more than enough.
-ambiguous|Open to more than one meaning; unclear.
-coherent|Logical and consistent; easy to follow.
-skeptical|Doubting that something is true or useful.
-mitigate|To make something less severe or harmful.
-tangible|Real enough to be touched or clearly measured.
-resilient|Able to recover quickly from difficulty.
-candid|Truthful and straightforward, even when it is uncomfortable.
-pragmatic|Dealing with things sensibly and realistically.
-ambivalent|Having mixed feelings about something.
-meticulous|Showing great attention to detail.
-tenacious|Holding firmly to a goal; persistent.
-nostalgia|A wistful longing for the past.
-benevolent|Kind and well meaning.
-concise|Giving much information in few words.
-deteriorate|To become worse over time.
-advocate|To publicly support a cause or idea.
-elaborate|Detailed and complicated; or to explain in more detail.
-inherent|Existing as a natural, permanent part of something.
-scrutinize|To examine closely and carefully.
-versatile|Able to adapt to many different uses.
-compelling|Powerfully convincing or hard to ignore.
-hypothesis|A proposed explanation that can be tested.
-fluctuate|To rise and fall irregularly.`,
-fluent: `ephemeral|Lasting for a very short time.
-ubiquitous|Present or found everywhere.
-laconic|Using very few words.
-serendipity|Finding something good by chance.
-obfuscate|To make something unclear or hard to understand.
-quixotic|Idealistic in an unrealistic, impractical way.
-ostentatious|Showy in a way meant to impress.
-verbose|Using more words than needed.
-zealous|Full of energy and enthusiasm for a cause.
-perfunctory|Done with little care, as a routine duty.
-sycophant|A person who flatters the powerful to gain favor.
-ineffable|Too great or deep to be put into words.
-pernicious|Harmful in a gradual, subtle way.
-recalcitrant|Stubbornly resistant to authority or control.
-equivocal|Deliberately vague or open to more than one meaning.
-magnanimous|Generous and forgiving, especially toward a rival.
-ebullient|Cheerful and full of energy.
-truculent|Eager to argue or fight; aggressively defiant.
-perspicacious|Having a sharp ability to notice and understand.
-loquacious|Tending to talk a great deal.
-enervate|To drain someone of energy or vitality.
-capricious|Given to sudden, unpredictable changes of mood or behavior.
-anachronism|Something placed in the wrong time period.
-effervescent|Bubbly, lively and enthusiastic.
-iconoclast|A person who attacks cherished beliefs or traditions.
-juxtapose|To place side by side to highlight contrast.
-sanguine|Optimistic, especially in a difficult situation.
-pellucid|Transparent; clear in style or meaning.
-mellifluous|Sweet and smooth to hear.
-obsequious|Eager to please in an excessive, servile way.`
+beginner: `brave|Not afraid when something is dangerous or hard.|The brave boy saved the cat from the tree.
+curious|You want to know or learn about something.|She is curious about how birds fly.
+gentle|Soft and kind. Not rough.|Be gentle with the baby.
+honest|You tell the truth. You do not lie.|He is honest, so I trust him.
+journey|A long trip from one place to another.|Our journey to the sea took two days.
+familiar|You know it well because you have seen it before.|Her face looks familiar to me.
+borrow|To take something for a short time, then give it back.|Can I borrow your pen?
+enormous|Very, very big.|They live in an enormous house.
+polite|Showing good manners, like saying please and thank you.|It is polite to say hello.
+delicious|Tastes or smells very good.|This soup is delicious.
+ancient|Very, very old.|We saw ancient buildings in Rome.
+recipe|A list of things and steps to make food.|I found a recipe for cake.
+silent|Making no sound. Very quiet.|The room was silent.
+narrow|Not wide. Small from one side to the other.|The street is too narrow for big cars.
+protect|To keep someone or something safe.|A hat protects you from the sun.
+whisper|To speak very quietly.|She whispered a secret to me.
+advice|Words that help someone decide what to do.|My teacher gave me good advice.
+crowded|Too many people in one place.|The bus was crowded this morning.
+essential|You must have it. You cannot live or work without it.|Water is essential for life.
+volunteer|A person who helps others and does not get money.|She is a volunteer at the hospital.
+ordinary|Normal. Not special.|It was an ordinary day at school.
+imagine|To make a picture in your mind.|Imagine you are on a beach.
+predict|To say what will happen before it happens.|I predict it will rain tomorrow.
+scatter|To throw or drop things in many directions.|He scattered seeds on the ground.
+vivid|Very bright and clear.|She wore a vivid red dress.
+generous|You like to give and share with others.|He is generous and shares his food.
+anxious|Worried and nervous.|I feel anxious before a test.
+harvest|To pick fruit or plants when they are ready.|Farmers harvest rice in autumn.
+shelter|A place that keeps you safe from rain, cold or danger.|We found shelter under a tree.
+tremble|To shake a little because you are scared or cold.|His hands trembled in the cold.`,
+intermediate: `reluctant|You do not want to do it, so you wait.|He was reluctant to speak in class.
+adequate|Enough. Good enough for what you need.|The food was adequate for ten people.
+inevitable|Sure to happen. You cannot stop it.|Change is inevitable.
+plausible|It sounds possible. It could be true.|His story seems plausible.
+contemplate|To think about something for a long time.|She contemplated moving to a new city.
+diligent|Working hard and carefully.|A diligent student studies every day.
+abundant|There is a lot of it. More than enough.|Fish are abundant in this river.
+ambiguous|Not clear. It can mean two or more things.|His answer was ambiguous.
+coherent|Clear and easy to follow. The ideas fit together.|She gave a coherent explanation.
+skeptical|You are not sure it is true.|I am skeptical about that ad.
+mitigate|To make a problem smaller or less bad.|Trees mitigate the heat in cities.
+tangible|Real. You can touch it or clearly see it.|We want tangible results, not just promises.
+resilient|You get strong again after trouble.|Children are often resilient.
+candid|Honest and direct, even if it is hard to hear.|He was candid about his mistakes.
+pragmatic|Thinking about what really works, not just ideas.|She took a pragmatic approach to the problem.
+ambivalent|You feel two different ways at the same time.|I feel ambivalent about moving abroad.
+meticulous|Very careful about small details.|He is meticulous about his homework.
+tenacious|You do not give up easily.|A tenacious runner keeps going.
+nostalgia|A warm, sad feeling about the past.|Old songs fill me with nostalgia.
+benevolent|Kind and wants to help others.|A benevolent man gave money to the school.
+concise|Short and clear. Few words, much meaning.|Please write a concise summary.
+deteriorate|To become worse and worse.|His health began to deteriorate.
+advocate|To speak in support of something.|She advocates for clean water.
+elaborate|Having many parts. Or, to give more details.|Can you elaborate on your idea?
+inherent|Part of something. It is always there.|Risk is inherent in every business.
+scrutinize|To look at something very closely.|The teacher scrutinized my essay.
+versatile|Can do many different things.|A versatile tool is useful.
+compelling|So strong or interesting that you must pay attention.|It was a compelling story.
+hypothesis|An idea you think may be true and can test.|Her hypothesis was that plants grow faster with music.
+fluctuate|To go up and down many times.|Prices fluctuate during the year.`,
+fluent: `ephemeral|Lasts only a short time.|The beauty of a rainbow is ephemeral.
+ubiquitous|Seen everywhere.|Smartphones are ubiquitous today.
+laconic|Using very few words.|His laconic reply was just "No."
+serendipity|A lucky surprise you did not plan.|We met by serendipity at the market.
+obfuscate|To make something hard to understand on purpose.|The company tried to obfuscate the facts.
+quixotic|Full of big dreams that are not realistic.|His quixotic plan was to walk around the world.
+ostentatious|Too showy. Trying to impress people.|They have an ostentatious house with gold doors.
+verbose|Using too many words.|The report was verbose and hard to read.
+zealous|Very excited and full of energy for a cause.|She is a zealous supporter of the team.
+perfunctory|Done quickly, without care.|He gave a perfunctory nod and left.
+sycophant|Someone who flatters powerful people to get benefits.|The boss was surrounded by sycophants.
+ineffable|Too big or beautiful to say in words.|They felt ineffable joy.
+pernicious|Slowly causing harm.|Fear can have a pernicious effect.
+recalcitrant|Refusing to obey or follow rules.|The recalcitrant child would not listen.
+equivocal|Unclear on purpose. Can mean different things.|His equivocal answer did not help.
+magnanimous|Kind and generous, even to an enemy.|The winner was magnanimous and praised her rival.
+ebullient|Very happy and full of energy.|He was ebullient after the good news.
+truculent|Angry and ready to fight.|The truculent man shouted at everyone.
+perspicacious|Quick to notice and understand things.|A perspicacious teacher sees who needs help.
+loquacious|Likes to talk a lot.|My loquacious uncle talked for hours.
+enervate|To make someone feel very tired and weak.|The hot weather enervated us.
+capricious|Changing suddenly, for no clear reason.|The weather here is capricious.
+anachronism|Something from the wrong time in history.|A phone in a movie about Rome is an anachronism.
+effervescent|Bubbly. Lively and happy.|She has an effervescent personality.
+iconoclast|A person who challenges old ideas and traditions.|The artist was an iconoclast.
+juxtapose|To put two things side by side to show the difference.|The photo juxtaposes rich and poor homes.
+sanguine|Hopeful, even when things are hard.|He stays sanguine about the future.
+pellucid|Very clear. Easy to see through or understand.|The lake water was pellucid.
+mellifluous|Sweet and smooth to hear.|She has a mellifluous voice.
+obsequious|Too eager to please people.|The obsequious waiter bowed again and again.`
 };
 const VOCAB = {};
 Object.keys(RAW).forEach(k => VOCAB[k] = RAW[k].split('\n').map(l => l.split('|')));
@@ -430,13 +512,14 @@ document.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click
 function renderPractice(dir){
   if (deckDay !== dayNumber()) loadDeck();
   document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-selected', b.dataset.level === level));
-  const [w, d] = deck[pIdx];
+  const [w, d, ex] = deck[pIdx];
   $('#pracOut').innerHTML = `
     <div class="deck-meta"><span>Word ${pIdx + 1} of ${deck.length}</span><button class="btn small" id="reshuffle">Shuffle order</button></div>
     <div class="card swipe ${dir ? 'in-' + dir : ''}" id="swipeCard">
       <div class="card-top static">
         <div class="term">${esc(w)}</div>
         <div class="def">${esc(d)}</div>
+        <div class="ex-line">Example: ${esc(ex)}</div>
       </div>
       <div class="card-bottom">
         <label for="pn">My notes (optional)</label>
@@ -450,7 +533,7 @@ function renderPractice(dir){
   $('#pprev').onclick = () => goPractice(-1);
   $('#pnext').onclick = () => goPractice(1);
   $('#pn').addEventListener('input', e => { pNotes[w] = e.target.value; });
-  $('#padd').onclick = e => flashButton(e.currentTarget, addToMyCards(w, d, pNotes[w] || ''));
+  $('#padd').onclick = e => flashButton(e.currentTarget, addToMyCards(w, d, pNotes[w] || '', ex));
   bindSwipe($('#swipeCard'), () => goPractice(1), () => goPractice(-1));
 }
 
@@ -481,7 +564,7 @@ document.addEventListener('keydown', e => {
   const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
   if (!k) return;
   if (!$('#prac').hidden) goPractice(k);
-  else if (custom.length > 1) goCustom(cIdx + k, k > 0 ? 'next' : 'prev');
+  else if (!$('#cust').hidden && custom.length > 1) goCustom(cIdx + k, k > 0 ? 'next' : 'prev');
 });
 
 /* ---------- custom cards ---------- */
@@ -489,7 +572,13 @@ let saveTimer;
 function goCustom(n, dir){ cIdx = (n + custom.length) % custom.length; cShow = false; renderCustom(dir); }
 function renderCustom(dir){
   const out = $('#custOut');
-  if (!custom.length) { out.innerHTML = '<div class="empty">No cards yet. Use “Add to My Cards” in the Dictionary or Random practice, or add one below.</div>'; return; }
+  updateCounts();
+  if (!custom.length) {
+    out.innerHTML = completed.length
+      ? '<div class="empty">All caught up! Every card is in Completed. Add a new word below, or Relearn one from the Completed tab.</div>'
+      : '<div class="empty">No cards yet. Use “Add to My Cards” in the Dictionary or Random Practice, or add one below.</div>';
+    return;
+  }
   if (cIdx >= custom.length) cIdx = custom.length - 1;
   if (cIdx < 0) cIdx = 0;
   const c = custom[cIdx];
@@ -497,9 +586,10 @@ function renderCustom(dir){
     <div class="deck-meta"><span>Card ${cIdx + 1} of ${custom.length}</span></div>
     <div class="card swipe ${dir ? 'in-' + dir : ''}" id="cswipe">
       <div class="card-top" id="cflip" role="button" tabindex="0" aria-label="Flip card">
-        ${cShow ? `<div class="def">${c.def ? esc(c.def) : 'No definition yet. Use “Fetch definition” below.'}</div><div class="hint">${esc(c.term)}</div>`
+        ${cShow ? `<div class="def">${c.def ? esc(c.def) : 'No definition yet. Use “Fetch definition” below.'}</div>${c.ex ? `<div class="ex-line">Example: ${esc(c.ex)}</div>` : `<div class="ex-line">${exLoading.has(c.id) ? 'Looking for an example…' : 'No example found. Write your own below.'}</div>`}<div class="hint">${esc(c.term)}</div>`
                 : `<div class="term">${esc(c.term)}</div><div class="hint">Tap to see the definition</div>`}
       </div>
+      ${cShow ? '<div class="ex-add"><input id="exIn" placeholder="Write your own example sentence…" aria-label="Your own example sentence"><button class="btn small" id="exSave">Save</button></div>' : ''}
       <div class="card-bottom">
         <label for="notes">My notes <span class="saved" id="saved" aria-live="polite"></span></label>
         <textarea id="notes" placeholder="Add a memory trick, an example sentence, or anything useful…">${esc(c.notes)}</textarea>
@@ -510,10 +600,18 @@ function renderCustom(dir){
       <button class="btn" id="prev">Previous</button>
       <button class="btn" id="next">Next</button>
       <button class="btn" id="rand">Random card</button>
+      <button class="btn learnt" id="learnt">Learnt ✓</button>
       ${c.def ? '' : '<button class="btn" id="fetchDef">Fetch definition</button>'}
       <span class="spacer"></span>
       <button class="btn" id="del">Delete</button>
     </div>`;
+  if (!c.ex) ensureExample(c);
+  const exSave = $('#exSave');
+  if (exSave) {
+    const saveEx = () => { const v = $('#exIn').value.trim(); if (!v) return; c.ex = v; saveCustom(); renderCustom(); };
+    exSave.onclick = saveEx;
+    $('#exIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveEx(); } });
+  }
   const flip = () => { cShow = !cShow; renderCustom(); $('#cflip').focus(); };
   $('#cflip').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
   bindSwipe($('#cswipe'), () => goCustom(cIdx + 1, 'next'), () => goCustom(cIdx - 1, 'prev'), flip);
@@ -527,8 +625,13 @@ function renderCustom(dir){
   const fd = $('#fetchDef');
   if (fd) fd.onclick = async () => {
     fd.disabled = true; fd.textContent = 'Fetching…';
-    try { c.def = await fetchDefinition(c.term); saveCustom(); cShow = true; renderCustom(); }
+    try { const r = await fetchDefinition(c.term); c.def = r.def; if (!c.ex) c.ex = r.ex; saveCustom(); cShow = true; renderCustom(); }
     catch (err) { fd.disabled = false; fd.textContent = 'Not found. Try again'; }
+  };
+  $('#learnt').onclick = () => {
+    const card = custom.splice(cIdx, 1)[0];
+    card.learntAt = Date.now(); completed.unshift(card);
+    saveCustom(); saveDone(); cShow = false; renderCustom(); renderDone();
   };
   $('#rand').onclick = () => goCustom(Math.floor(Math.random() * custom.length), 'next');
   $('#del').onclick = () => {
@@ -536,16 +639,250 @@ function renderCustom(dir){
     $('#del').dataset.sure = 1; $('#del').textContent = 'Tap again to delete';
   };
 }
-function defFromEntry(en){
-  return (en.meanings || []).slice(0, 3).map(m => {
-    const d = m.definitions && m.definitions[0] ? m.definitions[0].definition : '';
-    return d ? `(${m.partOfSpeech}) ${d}` : '';
-  }).filter(Boolean).join('\n');
-}
-async function fetchDefinition(term){ return defFromEntry((await lookup(term))[0]); }
+/* ---------- grammar ---------- */
+const GRAMMAR = [
+['Article','Articles are small words that come before a noun. They show if you mean any one thing or one special thing.',`a|Used before a singular noun when it is not special. Use "a" before a consonant sound.|I have a dog.
+an|The same as "a", but used before a vowel sound (a, e, i, o, u).|She ate an apple.
+the|Used when you talk about one special or known thing.|The book on the table is mine.
+no article|We do not use a, an or the before plural things in general, or before things like water or music.|I like music.`],
+['Noun','A noun is the name of a person, place, thing or idea.',`teacher|A person who helps students learn. (person)|The teacher is kind.
+city|A big place where many people live. (place)|Tokyo is a big city.
+book|Pages with words that you read. (thing)|I read a book every week.
+dog|An animal that people keep as a pet. (animal)|My dog likes to run.
+school|A place where children learn. (place)|The school is near my home.
+family|Parents, children and other close relatives. (group)|My family eats dinner together.
+water|The clear liquid we drink. You cannot count it.|Please drink more water.
+happiness|The feeling of being happy. (idea)|Her happiness made us smile.`],
+['Pronoun','A pronoun takes the place of a noun, so you do not need to say the same noun again.',`I|The word you use for yourself.|I am a student.
+you|The word for the person you talk to.|You are my friend.
+he|The word for a boy or a man.|He is my brother.
+she|The word for a girl or a woman.|She works in a bank.
+it|The word for a thing, an animal or an idea.|It is raining.
+we|The word for you and other people together.|We play football on Sunday.
+they|The word for other people or things.|They live in Canada.
+me|The word for yourself when something happens to you.|Please help me.`],
+['Adjective','An adjective tells us more about a noun. It describes it.',`big|Large in size.|It is a big house.
+small|Not large. Little.|I have a small bag.
+happy|Feeling good and glad.|The happy girl sang.
+cold|Not warm.|The water is cold.
+beautiful|Very nice to look at.|What a beautiful garden!
+fast|Moving quickly.|He drives a fast car.
+tired|Needing rest or sleep.|I am tired after work.
+new|Not old. Just made or bought.|I have a new phone.`],
+['Verb','A verb is a word for an action. It can also show a state, like "be" or "have".',`run|To move fast on your feet.|I run in the park.
+eat|To put food in your mouth and swallow it.|We eat lunch at noon.
+read|To look at words and understand them.|She reads a book.
+write|To make words on paper or a screen.|He writes a letter.
+be|To exist, or to describe someone. (am, is, are)|She is a doctor.
+have|To own something, or to keep it with you.|I have two sisters.
+go|To move from one place to another.|We go to school by bus.
+love|To like someone or something very much.|I love music.`],
+['Adverb','An adverb tells us more about a verb, an adjective or another adverb. It often tells how, when or where.',`quickly|In a fast way. (how)|He ran quickly.
+slowly|In a slow way. (how)|She walks slowly.
+carefully|With care, so you do not make mistakes. (how)|Drive carefully.
+always|Every time. All the time. (when)|I always brush my teeth.
+never|Not at any time. (when)|He never eats meat.
+today|On this day. (when)|We have class today.
+here|In this place. (where)|Please sit here.
+very|A lot. It makes another word stronger.|It is very hot.`],
+['Preposition','A preposition shows how a noun is connected to another word. It often shows place, time or direction.',`in|Inside something, or during a month or year.|The cat is in the box.
+on|Touching the top of something, or on a day.|The book is on the table.
+at|Used for a point in place or time.|Meet me at five o'clock.
+under|Below something.|The ball is under the chair.
+to|Towards a place or a person.|I go to school.
+from|Shows where something starts.|She comes from Brazil.
+with|Together, or by using something.|I cut it with a knife.
+between|In the middle of two things.|The shop is between the bank and the park.`],
+['Conjunction','A conjunction joins words or parts of a sentence together.',`and|Used to add one thing to another.|I like tea and coffee.
+but|Used to show a different idea.|I am tired, but I will work.
+or|Used to show a choice.|Do you want tea or coffee?
+because|Used to give a reason.|I stayed home because it rained.
+so|Used to show a result.|It was late, so we went home.
+if|Used to show a condition.|If it rains, we will stay home.
+when|At the time that something happens.|Call me when you arrive.
+although|Used to show something surprising. It means "even though".|Although he was tired, he kept working.`],
+['Interjection','An interjection is a short word that shows a strong feeling. It is often followed by "!".',`wow|Shows you are very surprised or impressed.|Wow! That is a big cake!
+oh|Shows surprise, or that you understand now.|Oh, I see now.
+ouch|Shows sudden pain.|Ouch! That hurts!
+hooray|Shows you are very happy.|Hooray! We won!
+oops|Shows you made a small mistake.|Oops! I dropped my pen.
+hey|Used to get someone's attention.|Hey! Wait for me!
+yuck|Shows you do not like a taste or smell.|Yuck! This milk is bad.
+alas|Shows sadness. It is an old word.|Alas, the park is closed.`]
+].map(([name, info, raw]) => ({ name, info, words: raw.split('\n').map(l => { const [w, d, e] = l.split('|'); return { w, d, e }; }) }));
+let gTopic = 0, gWord = -1;
 
-function finishAdd(term, def){
-  custom.push({ id: Date.now(), term, def, notes: '' });
+function renderGrammar(){
+  const t = GRAMMAR[gTopic];
+  $('#gTopics').innerHTML = GRAMMAR.map((g, i) => `<button class="chip" role="tab" aria-selected="${i === gTopic}" data-t="${i}">${esc(g.name)}</button>`).join('');
+  $('#gInfo').innerHTML = `<b>${esc(t.name)}.</b> ${esc(t.info)}`;
+  $('#gWords').innerHTML = t.words.map((x, i) => `<button class="chip word" aria-pressed="${i === gWord}" data-w="${i}">${esc(x.w)}</button>`).join('');
+  showGrammarWord();
+}
+function showGrammarWord(){
+  const t = GRAMMAR[gTopic], x = t.words[gWord];
+  document.querySelectorAll('#gWords [data-w]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === gWord));
+  $('#gDef').innerHTML = x
+    ? `<div class="entry"><div class="head"><h2>${esc(x.w)}</h2><span class="phon">${esc(t.name)}</span></div>
+       <p class="g-meaning">${esc(x.d)}</p><div class="ex-line">Example: ${esc(x.e)}</div></div>`
+    : '<p class="status">Tap a word above to see what it means.</p>';
+}
+$('#gTopics').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  gTopic = +b.dataset.t; gWord = -1; renderGrammar();
+  $('#gTopics [data-t="' + gTopic + '"]').focus();
+});
+$('#gWords').addEventListener('click', e => {
+  const b = e.target.closest('[data-w]'); if (!b) return;
+  gWord = +b.dataset.w; showGrammarWord();
+  $('#gDef').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
+
+/* ---------- example sentences: dictionary first, then Tatoeba, Wiktionary, and a simple template ---------- */
+const exTried = new Set(), exLoading = new Set();
+const wordCount = t => t.split(/\s+/).length;
+const wordRe = term => new RegExp('\\b' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+const plain = html => (new DOMParser().parseFromString(html, 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
+
+async function findSentence(term){            // Tatoeba: short everyday sentences
+  const r = await fetch('https://tatoeba.org/en/api_v0/search?from=eng&query=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const data = await r.json(), re = wordRe(term);
+  const ok = (data.results || []).map(x => x.text).filter(t => t && re.test(t) && wordCount(t) >= 4 && wordCount(t) <= 12);
+  ok.sort((a, b) => a.length - b.length);
+  return ok[0] || '';
+}
+async function wiktionaryExample(term){       // Wiktionary: examples written for each meaning
+  const r = await fetch('https://en.wiktionary.org/api/rest_v1/page/definition/' + encodeURIComponent(term.toLowerCase()), { headers: { 'Accept': 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const data = await r.json(), re = wordRe(term), all = [];
+  (data.en || []).forEach(p => (p.definitions || []).forEach(d => {
+    (d.examples || []).forEach(x => all.push(plain(x)));
+    (d.parsedExamples || []).forEach(x => all.push(plain(x.example)));
+  }));
+  const ok = all.filter(t => t && re.test(t) && wordCount(t) >= 3 && wordCount(t) <= 16);
+  ok.sort((a, b) => a.length - b.length);
+  return ok[0] || '';
+}
+function templateSentence(card){              // last resort: always grammatical, uses the word
+  const w = card.term.trim();
+  if (/\s/.test(w)) return '';
+  const pos = (card.def.match(/^\(([^)]+)\)/) || [])[1] || '';
+  if (pos === 'verb' && !/(ing|ed)$/i.test(w)) return `I like to ${w}.`;
+  if (pos === 'adjective') return `It is very ${w}.`;
+  return `Today I learned the word “${w}”.`;
+}
+async function ensureExample(card){
+  if (card.ex || exTried.has(card.id)) return;
+  exTried.add(card.id); exLoading.add(card.id);
+  let s = '';
+  for (const f of [findSentence, wiktionaryExample]) {
+    try { s = await f(card.term); } catch (err) { /* try the next source */ }
+    if (s) break;
+  }
+  if (!s) s = templateSentence(card);
+  exLoading.delete(card.id);
+  if (s && !card.ex) { card.ex = s; saveCustom(); saveDone(); }
+  const a = document.activeElement;
+  if (!a || (a.id !== 'notes' && a.id !== 'exIn')) { renderCustom(); renderDone(); }
+}
+
+/* ---------- completed ---------- */
+function renderDone(){
+  updateCounts();
+  const out = $('#doneOut');
+  if (!completed.length) { out.innerHTML = '<div class="empty">Nothing here yet. Tap “Learnt” on a card in My Cards when you know the word well.</div>'; return; }
+  out.innerHTML = `<div class="deck-meta"><span>${completed.length} learnt</span></div>` + completed.map((c, i) => `
+    <article class="done-card">
+      <div class="dc-head"><h3>${esc(c.term)}</h3><button class="btn small" data-relearn="${i}">Relearn</button></div>
+      <div class="dc-def">${c.def ? esc(c.def) : 'No definition saved.'}</div>
+      ${c.ex ? `<div class="ex-line">Example: ${esc(c.ex)}</div>` : ''}
+      ${c.notes ? `<div class="dc-notes"><b>My notes</b>${esc(c.notes)}</div>` : ''}
+    </article>`).join('');
+}
+$('#doneOut').addEventListener('click', e => {
+  const b = e.target.closest('[data-relearn]');
+  if (!b) return;
+  const card = completed.splice(+b.dataset.relearn, 1)[0];
+  delete card.learntAt; custom.push(card);
+  saveCustom(); saveDone();
+  cIdx = custom.length - 1; cShow = false;
+  renderDone(); renderCustom();
+});
+
+/* ---------- autocomplete (Datamuse suggestions; the Free Dictionary API has no search endpoint) ---------- */
+const qIn = $('#q'), acList = $('#suggest');
+let acItems = [], acIdx = -1, acTimer, acCtrl;
+function acClose(){
+  acList.hidden = true; acList.innerHTML = ''; acItems = []; acIdx = -1;
+  qIn.setAttribute('aria-expanded', 'false'); qIn.removeAttribute('aria-activedescendant');
+}
+function acRender(){
+  const typed = qIn.value.trim();
+  acList.innerHTML = acItems.map((w, i) => {
+    const pre = w.toLowerCase().startsWith(typed.toLowerCase()) ? typed.length : 0;
+    return `<li role="option" id="sg${i}" data-i="${i}" aria-selected="${i === acIdx}">${esc(w.slice(0, pre))}<b>${esc(w.slice(pre))}</b></li>`;
+  }).join('');
+  acList.hidden = !acItems.length;
+  qIn.setAttribute('aria-expanded', String(!!acItems.length));
+  if (acIdx > -1) qIn.setAttribute('aria-activedescendant', 'sg' + acIdx); else qIn.removeAttribute('aria-activedescendant');
+}
+async function acFetch(term){
+  if (acCtrl) acCtrl.abort();
+  acCtrl = new AbortController();
+  try {
+    const r = await fetch('https://api.datamuse.com/sug?max=8&s=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' }, signal: acCtrl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    if (qIn.value.trim() !== term) return;       // user kept typing; ignore stale results
+    acItems = data.map(x => x.word); acIdx = -1; acRender();
+  } catch (err) { if (err.name !== 'AbortError') acClose(); }  // suggestions are optional: fail quietly
+}
+function acChoose(i){
+  const w = acItems[i]; if (!w) return;
+  qIn.value = w; acClose(); runSearch(w);
+}
+qIn.addEventListener('input', () => {
+  clearTimeout(acTimer);
+  const term = qIn.value.trim();
+  if (term.length < 2) { if (acCtrl) acCtrl.abort(); acClose(); return; }
+  acTimer = setTimeout(() => acFetch(term), 180);
+});
+qIn.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { acClose(); return; }
+  if (acList.hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const n = acItems.length;
+    acIdx = e.key === 'ArrowDown' ? (acIdx + 1) % n : (acIdx - 1 + n) % n;
+    acRender();
+    const el = $('#sg' + acIdx); if (el) el.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter' && acIdx > -1) { e.preventDefault(); acChoose(acIdx); }
+});
+acList.addEventListener('mousedown', e => { e.preventDefault(); const li = e.target.closest('li'); if (li) acChoose(+li.dataset.i); });
+qIn.addEventListener('blur', () => setTimeout(acClose, 120));
+$('#searchForm').addEventListener('submit', () => { clearTimeout(acTimer); if (acCtrl) acCtrl.abort(); acClose(); });
+
+/* The shortest definition is usually the simplest, so it is shown first and saved to cards. */
+function easyDef(en){
+  let best = null, anyEx = '';
+  (en.meanings || []).forEach(m => (m.definitions || []).forEach((d, i) => {
+    if (d.example && !anyEx) anyEx = d.example;
+    if (i < 4 && d.definition && (!best || d.definition.length < best.text.length)) best = { pos: m.partOfSpeech, text: d.definition, example: d.example || '' };
+  }));
+  if (best && !best.example) best.example = anyEx;
+  return best;
+}
+function defFromEntry(en){ const b = easyDef(en); return b ? `(${b.pos}) ${b.text}` : ''; }
+async function fetchDefinition(term){
+  const entries = await lookup(term);
+  const ex = entries.map(e => (easyDef(e) || {}).example).find(Boolean) || '';
+  return { def: defFromEntry(entries[0]), ex };
+}
+
+function finishAdd(term, def, ex){
+  const card = { id: Date.now(), term, def, ex: ex || '', notes: '' };
+  custom.push(card); ensureExample(card);
   saveCustom(); $('#addForm').reset(); $('#addAnyway').hidden = true;
   $('#addStatus').textContent = ''; $('#addStatus').classList.remove('error');
   cIdx = custom.length - 1; cShow = false; renderCustom();
@@ -560,9 +897,9 @@ $('#addForm').addEventListener('submit', async e => {
   if (manual) { finishAdd(term, manual); return; }
   btn.disabled = true; st.textContent = 'Fetching definition…';
   try {
-    const def = await fetchDefinition(term);
-    if (!def) throw new LookupError('notfound');
-    finishAdd(term, def);
+    const r = await fetchDefinition(term);
+    if (!r.def) throw new LookupError('notfound');
+    finishAdd(term, r.def, r.ex);
   } catch (err) {
     const kind = err.kind || 'network';
     st.classList.add('error');
@@ -572,9 +909,11 @@ $('#addForm').addEventListener('submit', async e => {
 });
 $('#addAnyway').addEventListener('click', () => finishAdd($('#newTerm').value.trim(), $('#newDef').value.trim()));
 
+renderGrammar();
 loadDeck();
 renderPractice();
 renderCustom();
+renderDone();
 </script>
 </body>
 </html>
