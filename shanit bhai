@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wordbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E6ECEF; --card:#FFFDF8; --ink:#13263A; --muted:#5B6B7A;
+  --rule:#BFD3E6; --margin:#D9534F; --accent:#0F6E73; --hi:#FFE680; --line:#C9D4DC;
+  --serif:'Newsreader',Georgia,serif; --sans:'Instrument Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.app{max-width:720px;margin:0 auto;padding:28px 18px 60px}
+h1{font:600 2rem/1.1 var(--serif);margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 22px}
+
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--ink);margin-bottom:22px}
+.tab{background:none;border:0;padding:10px 20px;cursor:pointer;font-weight:600;color:var(--muted);border-radius:8px 8px 0 0}
+.tab[aria-selected=true]{background:var(--ink);color:#fff}
+.sub-tabs{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:18px}
+.sub-tab{border:0;background:none;padding:7px 16px;border-radius:999px;cursor:pointer;font-weight:500;color:var(--muted)}
+.sub-tab[aria-selected=true]{background:var(--hi);color:var(--ink)}
+[hidden]{display:none!important}
+
+/* dictionary */
+.search{display:flex;gap:8px}
+.search input{flex:1;min-width:0;padding:12px 14px;border:1.5px solid var(--ink);border-radius:10px;background:#fff;font-size:1.05rem}
+.btn{border:1.5px solid var(--ink);background:#fff;padding:10px 16px;border-radius:10px;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--hi)}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:var(--accent);border-color:var(--accent)}
+.btn.small{padding:6px 12px;font-size:.9rem}
+.status{margin:18px 0;color:var(--muted)}
+.status.error{color:#9B2C2C}
+.entry{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-top:16px}
+.entry h2{font:600 2.2rem/1.1 var(--serif);margin:0;display:inline}
+.phon{color:var(--muted);margin-left:10px}
+.head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.pos{font:italic 400 1.1rem var(--serif);color:var(--accent);margin:16px 0 4px}
+ol{margin:0;padding-left:22px}
+ol li{margin:8px 0}
+.ex{color:var(--muted);font-family:var(--serif);font-style:italic}
+.syn{margin-top:6px;font-size:.92rem;color:var(--muted)}
+.syn b{color:var(--ink);font-weight:600}
+
+/* index card */
+.deck-meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.92rem;margin-bottom:10px}
+.card{
+  position:relative;background:var(--card);border:1px solid var(--line);border-radius:6px;
+  min-height:300px;display:flex;flex-direction:column;
+  box-shadow:0 1px 0 var(--line),0 8px 0 -4px #fff,0 9px 0 -4px var(--line);
+}
+.card::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.55}
+.card-top{
+  flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+  padding:28px 28px 22px 60px;cursor:pointer;min-height:170px;border:0;background:
+  repeating-linear-gradient(transparent 0 35px,var(--rule) 35px 36px);width:100%;
+}
+.card-top .term{font:600 clamp(1.8rem,6vw,2.6rem)/1.15 var(--serif)}
+.card-top .def{font:400 1.2rem/1.45 var(--serif);max-width:30em}
+.card-top .hint{margin-top:12px;font-size:.85rem;color:var(--muted)}
+.card-bottom{border-top:2px dashed var(--line);padding:12px 18px 16px 60px;background:#fff9de}
+.card-bottom label{display:flex;justify-content:space-between;font-weight:600;font-size:.9rem;margin-bottom:6px}
+.saved{font-weight:400;color:var(--accent)}
+.card-bottom textarea{width:100%;min-height:96px;resize:vertical;border:1px solid #E6D88C;border-radius:6px;padding:10px;background:#fffef6;font-family:var(--serif);font-size:1.05rem}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.actions .spacer{flex:1}
+
+.add{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:22px}
+.add h3{margin:0 0 10px;font:600 1.2rem var(--serif)}
+.add input,.add textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;margin-bottom:8px}
+.empty{background:#fff;border:1.5px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted)}
+.done{text-align:center;padding:34px 20px;background:var(--card);border:1px solid var(--line);border-radius:6px}
+.done h3{font:600 1.6rem var(--serif);margin:0 0 6px}
+@media(prefers-reduced-motion:no-preference){}
+.level-row{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:6px}
+.level-row .sub-tabs{margin:0 0 0 auto}
+.level-note{color:var(--muted);font-size:.9rem}
+.sub-tabs.levels .sub-tab{padding:6px 12px;font-size:.9rem}
+.swipe textarea{-webkit-user-select:text;user-select:text}
+.card-top.static{cursor:default}
+.card-top .def{white-space:pre-line}
+.swipe{touch-action:pan-y;user-select:none;cursor:grab}
+.swipe-tip{color:var(--muted);font-size:.85rem;text-align:center;margin:10px 0 0}
+.save-row{margin-top:18px;padding-top:14px;border-top:2px dashed var(--line)}
+.save-row label{display:block;font-weight:600;font-size:.9rem;margin-bottom:6px}
+.save-row textarea{width:100%;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:#fffef6;font-family:var(--serif);font-size:1.02rem;margin-bottom:8px}
+.card-bottom textarea{display:block}
+@keyframes inNext{from{transform:translateX(40px);opacity:.3}to{transform:none;opacity:1}}
+@keyframes inPrev{from{transform:translateX(-40px);opacity:.3}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){.in-next{animation:inNext .22s}.in-prev{animation:inPrev .22s}}
+@media(max-width:480px){.card::before{left:30px}.card-top,.card-bottom{padding-left:44px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>Wordbench</h1>
+  <p class="sub">Look words up, then practice them.</p>
+
+  <div class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" id="t-dict" aria-selected="true" aria-controls="p-dict">Dictionary</button>
+    <button class="tab" role="tab" id="t-flash" aria-selected="false" aria-controls="p-flash">Flashcards</button>
+  </div>
+
+  <!-- DICTIONARY -->
+  <section id="p-dict" role="tabpanel" aria-labelledby="t-dict">
+    <form class="search" id="searchForm" role="search">
+      <input id="q" type="search" placeholder="Search a word, e.g. ephemeral" aria-label="Search a word" autocomplete="off" required>
+      <button class="btn primary" type="submit">Search</button>
+    </form>
+    <div id="dictOut" aria-live="polite"></div>
+  </section>
+
+  <!-- FLASHCARDS -->
+  <section id="p-flash" role="tabpanel" aria-labelledby="t-flash" hidden>
+    <div class="sub-tabs" role="tablist" aria-label="Flashcard modes">
+      <button class="sub-tab" role="tab" id="s-prac" aria-selected="true">Random practice</button>
+      <button class="sub-tab" role="tab" id="s-cust" aria-selected="false">My cards</button>
+    </div>
+
+    <div id="prac">
+      <div class="level-row">
+        <span class="level-note">10 new words every day</span>
+        <div class="sub-tabs levels" role="tablist" aria-label="Vocabulary level">
+          <button class="sub-tab" role="tab" data-level="beginner" aria-selected="true">Beginner</button>
+          <button class="sub-tab" role="tab" data-level="intermediate" aria-selected="false">Intermediate</button>
+          <button class="sub-tab" role="tab" data-level="fluent" aria-selected="false">Fluent</button>
+        </div>
+      </div>
+      <div id="pracOut"></div>
+    </div>
+
+    <div id="cust" hidden>
+      <div id="custOut"></div>
+      <form class="add" id="addForm">
+        <h3>Add a card</h3>
+        <input id="newTerm" placeholder="Word or term" aria-label="Word or term" required>
+        <textarea id="newDef" rows="2" placeholder="Definition (leave blank to fetch it automatically)" aria-label="Definition"></textarea>
+        <button class="btn primary" type="submit" id="addBtn">Add card</button>
+        <button class="btn" type="button" id="addAnyway" hidden>Save without definition</button>
+        <p class="status" id="addStatus" aria-live="polite" style="margin:10px 0 0"></p>
+      </form>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+};
+
+/* ---------- tabs ---------- */
+function select(btns, active){ btns.forEach(b => b.setAttribute('aria-selected', b === active)); }
+$('#t-dict').onclick = () => { select([$('#t-dict'),$('#t-flash')], $('#t-dict')); $('#p-dict').hidden = false; $('#p-flash').hidden = true; };
+$('#t-flash').onclick = () => { select([$('#t-dict'),$('#t-flash')], $('#t-flash')); $('#p-dict').hidden = true; $('#p-flash').hidden = false; };
+$('#s-prac').onclick = () => { select([$('#s-prac'),$('#s-cust')], $('#s-prac')); $('#prac').hidden = false; $('#cust').hidden = true; };
+$('#s-cust').onclick = () => { select([$('#s-prac'),$('#s-cust')], $('#s-cust')); $('#prac').hidden = true; $('#cust').hidden = false; renderCustom(); };
+
+/* ---------- custom cards data (shared with dictionary "save") ---------- */
+let custom = store.get('wb_custom', []);
+let cIdx = 0, cShow = false;
+const saveCustom = () => store.set('wb_custom', custom);
+
+/* ---------- add to My Cards (shared) ---------- */
+function addToMyCards(term, def, notes){
+  term = term.trim(); notes = (notes || '').trim();
+  const hit = custom.find(c => c.term.toLowerCase() === term.toLowerCase());
+  let result = 'added';
+  if (hit) {
+    result = 'updated';
+    if (!hit.def) hit.def = def;
+    if (notes && !hit.notes.includes(notes)) hit.notes = hit.notes ? hit.notes + '\n' + notes : notes;
+  } else {
+    custom.push({ id: Date.now(), term, def, notes });
+  }
+  const ok = saveCustom();
+  renderCustom();
+  return ok ? result : 'failed';
+}
+function flashButton(btn, result){
+  btn.textContent = result === 'added' ? 'Added to My Cards ✓' : result === 'updated' ? 'Updated in My Cards ✓' : 'Could not save';
+  setTimeout(() => { btn.textContent = 'Add to My Cards'; }, 2200);
+}
+
+/* ---------- dictionary ---------- */
+let dictData = [];
+const API = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
+
+class LookupError extends Error { constructor(kind){ super(kind); this.kind = kind; } }
+
+async function fetchOnce(url){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 10000);
+  try {
+    // Only simple headers: custom ones (e.g. Content-Type) would trigger a CORS preflight the API does not need.
+    const res = await fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store', headers: { 'Accept': 'application/json' }, signal: ctrl.signal });
+    if (res.status === 404) throw new LookupError('notfound');
+    if (res.status === 429) throw new LookupError('ratelimit');
+    if (res.status >= 500) throw new LookupError('server');
+    if (!res.ok) throw new LookupError('http');
+    let data;
+    try { data = await res.json(); } catch (e) { throw new LookupError('parse'); }
+    if (!Array.isArray(data) || !data.length) throw new LookupError('notfound');
+    return data;
+  } catch (e) {
+    if (e instanceof LookupError) throw e;
+    throw new LookupError(e.name === 'AbortError' ? 'timeout' : 'network');
+  } finally { clearTimeout(timer); }
+}
+
+async function lookup(raw){
+  const word = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!navigator.onLine) throw new LookupError('offline');
+  const url = API + encodeURIComponent(word);
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { return await fetchOnce(url); }
+    catch (e) {
+      lastErr = e;
+      if (!['network', 'timeout', 'server'].includes(e.kind)) break; // only retry transient failures
+      await new Promise(r => setTimeout(r, 600 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+const ERRORS = {
+  notfound: w => `No definition found for “${w}”. Check the spelling or try another word.`,
+  offline: () => 'You appear to be offline. Reconnect and try again.',
+  timeout: () => 'The dictionary took too long to respond.',
+  network: () => 'Could not reach the dictionary. If you opened this file in a preview window, open it directly in your browser.',
+  server: () => 'The dictionary service is having problems right now.',
+  ratelimit: () => 'Too many lookups in a short time. Wait a moment and try again.',
+  parse: () => 'The dictionary sent a response that could not be read.',
+  http: () => 'The dictionary returned an unexpected error.'
+};
+
+async function runSearch(word){
+  const out = $('#dictOut');
+  out.innerHTML = '<p class="status">Searching…</p>';
+  try {
+    renderEntries(await lookup(word));
+  } catch (err) {
+    const kind = err.kind || 'network';
+    const retry = kind === 'notfound' ? '' : ' <button class="btn small" id="retry">Try again</button>';
+    out.innerHTML = `<p class="status error">${esc(ERRORS[kind](word))}${retry}</p>`;
+    const r = $('#retry'); if (r) r.onclick = () => runSearch(word);
+  }
+}
+$('#searchForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const word = $('#q').value.trim();
+  if (word) runSearch(word);
+});
+
+function renderEntries(data){
+  dictData = [];
+  $('#dictOut').innerHTML = data.map((en, i) => {
+    const audio = (en.phonetics || []).find(p => p.audio);
+    const phon = en.phonetic || (en.phonetics || []).map(p => p.text).find(Boolean) || '';
+    const meanings = (en.meanings || []).map(m => {
+      const defs = (m.definitions || []).slice(0, 3).map(d =>
+        `<li>${esc(d.definition)}${d.example ? `<div class="ex">“${esc(d.example)}”</div>` : ''}</li>`).join('');
+      const syn = (m.synonyms || []).slice(0, 6);
+      return `<div class="pos">${esc(m.partOfSpeech)}</div><ol>${defs}</ol>` +
+        (syn.length ? `<div class="syn"><b>Similar:</b> ${syn.map(esc).join(', ')}</div>` : '');
+    }).join('');
+    const def = (en.meanings || []).slice(0, 3).map(m => {
+      const d = m.definitions && m.definitions[0] ? m.definitions[0].definition : '';
+      return d ? `(${m.partOfSpeech}) ${d}` : '';
+    }).filter(Boolean).join('\n');
+    dictData.push({ word: en.word, def });
+    return `<article class="entry">
+      <div class="head"><h2>${esc(en.word)}</h2><span class="phon">${esc(phon)}</span>
+        ${audio ? `<button class="btn small" data-audio="${esc(audio.audio)}">Listen</button>` : ''}</div>
+      ${meanings}
+      <div class="save-row">
+        <label for="dn${i}">My notes (optional)</label>
+        <textarea id="dn${i}" rows="2" placeholder="Memory trick, example sentence…"></textarea>
+        <button class="btn primary small" data-add="${i}">Add to My Cards</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+$('#dictOut').addEventListener('click', e => {
+  const a = e.target.closest('[data-audio]');
+  if (a) { new Audio(a.dataset.audio).play().catch(() => {}); return; }
+  const b = e.target.closest('[data-add]');
+  if (b) {
+    const i = +b.dataset.add, d = dictData[i];
+    flashButton(b, addToMyCards(d.word, d.def, $('#dn' + i).value));
+  }
+});
+
+/* ---------- random practice: 10 words a day by level ---------- */
+const RAW = {
+beginner: `brave|Ready to face danger or pain without fear.
+curious|Eager to learn or know something.
+gentle|Soft and kind in the way you act or touch.
+honest|Telling the truth; not lying or cheating.
+journey|A trip from one place to another, usually a long one.
+familiar|Well known to you; often seen or heard.
+borrow|To take something and give it back later.
+enormous|Very, very large.
+polite|Showing good manners and respect for others.
+delicious|Having a very pleasant taste or smell.
+ancient|Very old; from a long time ago.
+recipe|Instructions for cooking a particular dish.
+silent|Making no sound; completely quiet.
+narrow|Small in width; not wide.
+protect|To keep someone or something safe from harm.
+whisper|To speak very softly, using your breath.
+advice|A suggestion about what someone should do.
+crowded|Full of too many people or things.
+essential|Absolutely necessary; you cannot do without it.
+volunteer|A person who offers to do something without being paid.
+ordinary|Normal; not special or unusual.
+imagine|To form a picture or idea in your mind.
+predict|To say what you think will happen in the future.
+scatter|To throw or spread things in many directions.
+vivid|Very bright and clear, like a strong color or memory.
+generous|Happy to give more than is expected.
+anxious|Worried or nervous about something.
+harvest|To gather crops when they are ripe.
+shelter|A place that protects you from weather or danger.
+tremble|To shake slightly, from fear, cold or excitement.`,
+intermediate: `reluctant|Unwilling and hesitant to do something.
+adequate|Enough, or good enough, for a purpose.
+inevitable|Certain to happen; impossible to avoid.
+plausible|Seeming reasonable and likely to be true.
+contemplate|To think about something deeply and for a long time.
+diligent|Careful and hard-working.
+abundant|Existing in large amounts; more than enough.
+ambiguous|Open to more than one meaning; unclear.
+coherent|Logical and consistent; easy to follow.
+skeptical|Doubting that something is true or useful.
+mitigate|To make something less severe or harmful.
+tangible|Real enough to be touched or clearly measured.
+resilient|Able to recover quickly from difficulty.
+candid|Truthful and straightforward, even when it is uncomfortable.
+pragmatic|Dealing with things sensibly and realistically.
+ambivalent|Having mixed feelings about something.
+meticulous|Showing great attention to detail.
+tenacious|Holding firmly to a goal; persistent.
+nostalgia|A wistful longing for the past.
+benevolent|Kind and well meaning.
+concise|Giving much information in few words.
+deteriorate|To become worse over time.
+advocate|To publicly support a cause or idea.
+elaborate|Detailed and complicated; or to explain in more detail.
+inherent|Existing as a natural, permanent part of something.
+scrutinize|To examine closely and carefully.
+versatile|Able to adapt to many different uses.
+compelling|Powerfully convincing or hard to ignore.
+hypothesis|A proposed explanation that can be tested.
+fluctuate|To rise and fall irregularly.`,
+fluent: `ephemeral|Lasting for a very short time.
+ubiquitous|Present or found everywhere.
+laconic|Using very few words.
+serendipity|Finding something good by chance.
+obfuscate|To make something unclear or hard to understand.
+quixotic|Idealistic in an unrealistic, impractical way.
+ostentatious|Showy in a way meant to impress.
+verbose|Using more words than needed.
+zealous|Full of energy and enthusiasm for a cause.
+perfunctory|Done with little care, as a routine duty.
+sycophant|A person who flatters the powerful to gain favor.
+ineffable|Too great or deep to be put into words.
+pernicious|Harmful in a gradual, subtle way.
+recalcitrant|Stubbornly resistant to authority or control.
+equivocal|Deliberately vague or open to more than one meaning.
+magnanimous|Generous and forgiving, especially toward a rival.
+ebullient|Cheerful and full of energy.
+truculent|Eager to argue or fight; aggressively defiant.
+perspicacious|Having a sharp ability to notice and understand.
+loquacious|Tending to talk a great deal.
+enervate|To drain someone of energy or vitality.
+capricious|Given to sudden, unpredictable changes of mood or behavior.
+anachronism|Something placed in the wrong time period.
+effervescent|Bubbly, lively and enthusiastic.
+iconoclast|A person who attacks cherished beliefs or traditions.
+juxtapose|To place side by side to highlight contrast.
+sanguine|Optimistic, especially in a difficult situation.
+pellucid|Transparent; clear in style or meaning.
+mellifluous|Sweet and smooth to hear.
+obsequious|Eager to please in an excessive, servile way.`
+};
+const VOCAB = {};
+Object.keys(RAW).forEach(k => VOCAB[k] = RAW[k].split('\n').map(l => l.split('|')));
+const LEVELS = { beginner: 11, intermediate: 22, fluent: 33 };   // value = shuffle seed
+const SIZE = 10;
+let level = store.get('wb_level', 'beginner');
+if (!LEVELS[level]) level = 'beginner';
+
+function dayNumber(){ const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 864e5); }
+function seeded(seed){ let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ t >>> 15, 1 | t); r ^= r + Math.imul(r ^ r >>> 7, 61 | r); return ((r ^ r >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(a, rnd = Math.random){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* Same 10 words all day. Each day moves to the next 10 of a shuffled pool; when the pool is used up it reshuffles, so words come back later. */
+function todaysWords(lv){
+  const pool = VOCAB[lv], day = dayNumber(), perCycle = Math.floor(pool.length / SIZE);
+  const cycle = Math.floor(day / perCycle);
+  const order = shuffle(pool, seeded(cycle * 100 + LEVELS[lv]));
+  const start = (day % perCycle) * SIZE;
+  return order.slice(start, start + SIZE);
+}
+
+let deck = [], pIdx = 0, deckDay = 0, pNotes = {};
+function loadDeck(){ deck = todaysWords(level); deckDay = dayNumber(); pIdx = 0; }
+function goPractice(step){
+  pIdx = (pIdx + step + deck.length) % deck.length;
+  renderPractice(step > 0 ? 'next' : 'prev');
+}
+
+document.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => {
+  level = b.dataset.level; store.set('wb_level', level); loadDeck(); renderPractice();
+}));
+
+function renderPractice(dir){
+  if (deckDay !== dayNumber()) loadDeck();
+  document.querySelectorAll('[data-level]').forEach(b => b.setAttribute('aria-selected', b.dataset.level === level));
+  const [w, d] = deck[pIdx];
+  $('#pracOut').innerHTML = `
+    <div class="deck-meta"><span>Word ${pIdx + 1} of ${deck.length}</span><button class="btn small" id="reshuffle">Shuffle order</button></div>
+    <div class="card swipe ${dir ? 'in-' + dir : ''}" id="swipeCard">
+      <div class="card-top static">
+        <div class="term">${esc(w)}</div>
+        <div class="def">${esc(d)}</div>
+      </div>
+      <div class="card-bottom">
+        <label for="pn">My notes (optional)</label>
+        <textarea id="pn" placeholder="Memory trick, example sentence…">${esc(pNotes[w] || '')}</textarea>
+        <button class="btn primary small" id="padd" style="margin-top:8px">Add to My Cards</button>
+      </div>
+    </div>
+    <p class="swipe-tip">Swipe the card left for next, right for previous.</p>
+    <div class="actions"><button class="btn" id="pprev">Previous</button><button class="btn" id="pnext">Next</button></div>`;
+  $('#reshuffle').onclick = () => { deck = shuffle(deck); pIdx = 0; renderPractice(); };
+  $('#pprev').onclick = () => goPractice(-1);
+  $('#pnext').onclick = () => goPractice(1);
+  $('#pn').addEventListener('input', e => { pNotes[w] = e.target.value; });
+  $('#padd').onclick = e => flashButton(e.currentTarget, addToMyCards(w, d, pNotes[w] || ''));
+  bindSwipe($('#swipeCard'), () => goPractice(1), () => goPractice(-1));
+}
+
+function bindSwipe(el, onLeft, onRight, onTap){
+  let sx = 0, dx = 0, on = false, tap = false;
+  el.addEventListener('pointerdown', e => {
+    const t = e.target;
+    if (t.closest('textarea,input,a') || (t.closest('button') && !t.closest('.card-top'))) return;
+    on = true; tap = !!t.closest('.card-top'); sx = e.clientX; dx = 0; el.style.transition = 'none';
+    el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove', e => {
+    if (!on) return;
+    dx = e.clientX - sx;
+    el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
+  });
+  const end = () => {
+    if (!on) return; on = false;
+    if (Math.abs(dx) > 70) { dx < 0 ? onLeft() : onRight(); return; }
+    el.style.transition = 'transform .2s'; el.style.transform = '';
+    if (tap && onTap && Math.abs(dx) < 8) onTap();
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea') || $('#p-flash').hidden) return;
+  const k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+  if (!k) return;
+  if (!$('#prac').hidden) goPractice(k);
+  else if (custom.length > 1) goCustom(cIdx + k, k > 0 ? 'next' : 'prev');
+});
+
+/* ---------- custom cards ---------- */
+let saveTimer;
+function goCustom(n, dir){ cIdx = (n + custom.length) % custom.length; cShow = false; renderCustom(dir); }
+function renderCustom(dir){
+  const out = $('#custOut');
+  if (!custom.length) { out.innerHTML = '<div class="empty">No cards yet. Use “Add to My Cards” in the Dictionary or Random practice, or add one below.</div>'; return; }
+  if (cIdx >= custom.length) cIdx = custom.length - 1;
+  if (cIdx < 0) cIdx = 0;
+  const c = custom[cIdx];
+  out.innerHTML = `
+    <div class="deck-meta"><span>Card ${cIdx + 1} of ${custom.length}</span></div>
+    <div class="card swipe ${dir ? 'in-' + dir : ''}" id="cswipe">
+      <div class="card-top" id="cflip" role="button" tabindex="0" aria-label="Flip card">
+        ${cShow ? `<div class="def">${c.def ? esc(c.def) : 'No definition yet. Use “Fetch definition” below.'}</div><div class="hint">${esc(c.term)}</div>`
+                : `<div class="term">${esc(c.term)}</div><div class="hint">Tap to see the definition</div>`}
+      </div>
+      <div class="card-bottom">
+        <label for="notes">My notes <span class="saved" id="saved" aria-live="polite"></span></label>
+        <textarea id="notes" placeholder="Add a memory trick, an example sentence, or anything useful…">${esc(c.notes)}</textarea>
+      </div>
+    </div>
+    ${custom.length > 1 ? '<p class="swipe-tip">Swipe the card left for next, right for previous.</p>' : ''}
+    <div class="actions">
+      <button class="btn" id="prev">Previous</button>
+      <button class="btn" id="next">Next</button>
+      <button class="btn" id="rand">Random card</button>
+      ${c.def ? '' : '<button class="btn" id="fetchDef">Fetch definition</button>'}
+      <span class="spacer"></span>
+      <button class="btn" id="del">Delete</button>
+    </div>`;
+  const flip = () => { cShow = !cShow; renderCustom(); $('#cflip').focus(); };
+  $('#cflip').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  bindSwipe($('#cswipe'), () => goCustom(cIdx + 1, 'next'), () => goCustom(cIdx - 1, 'prev'), flip);
+  $('#notes').addEventListener('input', e => {
+    c.notes = e.target.value; $('#saved').textContent = 'Saving…';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { $('#saved') && ($('#saved').textContent = saveCustom() ? 'Saved' : 'Could not save'); }, 400);
+  });
+  $('#prev').onclick = () => goCustom(cIdx - 1, 'prev');
+  $('#next').onclick = () => goCustom(cIdx + 1, 'next');
+  const fd = $('#fetchDef');
+  if (fd) fd.onclick = async () => {
+    fd.disabled = true; fd.textContent = 'Fetching…';
+    try { c.def = await fetchDefinition(c.term); saveCustom(); cShow = true; renderCustom(); }
+    catch (err) { fd.disabled = false; fd.textContent = 'Not found. Try again'; }
+  };
+  $('#rand').onclick = () => goCustom(Math.floor(Math.random() * custom.length), 'next');
+  $('#del').onclick = () => {
+    if ($('#del').dataset.sure) { custom.splice(cIdx, 1); saveCustom(); cShow = false; renderCustom(); return; }
+    $('#del').dataset.sure = 1; $('#del').textContent = 'Tap again to delete';
+  };
+}
+function defFromEntry(en){
+  return (en.meanings || []).slice(0, 3).map(m => {
+    const d = m.definitions && m.definitions[0] ? m.definitions[0].definition : '';
+    return d ? `(${m.partOfSpeech}) ${d}` : '';
+  }).filter(Boolean).join('\n');
+}
+async function fetchDefinition(term){ return defFromEntry((await lookup(term))[0]); }
+
+function finishAdd(term, def){
+  custom.push({ id: Date.now(), term, def, notes: '' });
+  saveCustom(); $('#addForm').reset(); $('#addAnyway').hidden = true;
+  $('#addStatus').textContent = ''; $('#addStatus').classList.remove('error');
+  cIdx = custom.length - 1; cShow = false; renderCustom();
+  $('#custOut').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+$('#addForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const term = $('#newTerm').value.trim(), manual = $('#newDef').value.trim();
+  const st = $('#addStatus'), btn = $('#addBtn');
+  st.classList.remove('error'); $('#addAnyway').hidden = true;
+  if (!term) return;
+  if (manual) { finishAdd(term, manual); return; }
+  btn.disabled = true; st.textContent = 'Fetching definition…';
+  try {
+    const def = await fetchDefinition(term);
+    if (!def) throw new LookupError('notfound');
+    finishAdd(term, def);
+  } catch (err) {
+    const kind = err.kind || 'network';
+    st.classList.add('error');
+    st.textContent = ERRORS[kind](term) + ' Type a definition yourself, or save the card without one.';
+    $('#addAnyway').hidden = false;
+  } finally { btn.disabled = false; }
+});
+$('#addAnyway').addEventListener('click', () => finishAdd($('#newTerm').value.trim(), $('#newDef').value.trim()));
+
+loadDeck();
+renderPractice();
+renderCustom();
+</script>
+</body>
+</html>
