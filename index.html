@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wordbench</title>
+<title>Wordbench by Shanit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -21,8 +21,9 @@ button,input,textarea{font:inherit;color:inherit}
 h1{font:600 2rem/1.1 var(--serif);margin:0 0 4px}
 .sub{color:var(--muted);margin:0 0 22px}
 
-.tabs{display:flex;gap:0;border-bottom:2px solid var(--ink);margin-bottom:22px}
-.tab{background:none;border:0;padding:10px 20px;cursor:pointer;font-weight:600;color:var(--muted);border-radius:8px 8px 0 0}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--ink);margin-bottom:22px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;white-space:nowrap;background:none;border:0;padding:10px 20px;cursor:pointer;font-weight:600;color:var(--muted);border-radius:8px 8px 0 0}
 .tab[aria-selected=true]{background:var(--ink);color:#fff}
 .sub-tabs{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:18px}
 .sub-tab{border:0;background:none;padding:7px 16px;border-radius:999px;cursor:pointer;font-weight:500;color:var(--muted)}
@@ -131,19 +132,51 @@ ol li{margin:8px 0}
 .g-meaning{font:400 1.2rem/1.45 var(--serif);margin:10px 0 0}
 .ex-add{display:flex;gap:8px;padding:10px 18px 10px 60px;border-top:1px dashed var(--line);background:var(--card)}
 .ex-add input{flex:1;min-width:0;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-family:var(--serif);font-size:1rem}
+@media(max-width:480px){.tab{padding:10px 11px;font-size:.93rem}}
+.sec-title{font:600 1.5rem var(--serif);margin:24px 0 8px}
+.sub-title{font:600 1.15rem var(--serif);margin:20px 0 6px}
+.s-demo{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.s-part{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:10px;border:2px solid;font:600 1.25rem/1.3 var(--serif)}
+.s-part small{font:600 .75rem var(--sans);text-transform:uppercase;letter-spacing:.06em}
+.s-part.subj{background:#DCEFF0;border-color:var(--accent);color:#0a4d51}
+.s-part.pred{background:#FFF3C4;border-color:#B38A00;color:#5a4400}
+.s-cols{display:grid;grid-template-columns:1fr;gap:20px;margin-bottom:6px}
+@media(min-width:640px){.s-cols{grid-template-columns:1fr 1fr;align-items:start}}
+.s-col .s-part{margin:0}
+.s-note{margin:8px 0 12px;color:var(--muted);font-size:.95rem}
+.s-terms-title{font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px}
+.subjcol .s-row{border-left:4px solid var(--accent)}
+.predcol .s-row{border-left:4px solid #B38A00}
+.subjcol .s-name{color:var(--accent)}
+.predcol .s-name{color:#7a5d00}
+#sExtra .s-row{border-left:4px solid var(--ink)}
+.s-row{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:8px}
+.s-name{font:600 1.15rem var(--serif);color:var(--accent)}
+.s-def{margin-top:2px}
+.s-row .ex-line{margin-top:6px}
+mark{background:var(--hi);padding:0 3px;border-radius:3px;font-style:normal;font-weight:600;color:var(--ink)}
+.s-rules{padding-left:22px;margin:0}
+.s-rules li{margin:6px 0}
+.s-label{display:block;font-weight:600;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
+.s-out{margin-top:16px;background:var(--card);border:1.5px solid var(--ink);border-radius:12px;padding:14px 16px}
+.s-result{font:400 1.3rem/1.45 var(--serif);min-height:2em;white-space:pre-wrap}
+.s-out ul{margin:4px 0 0;padding-left:20px}
+.s-out li{margin:4px 0;font-size:.95rem}
+.s-good{margin:8px 0 0;color:var(--accent);font-weight:600}
 @media(max-width:480px){.ex-add{padding-left:44px}}
 @media(max-width:480px){.card::before{left:30px}.card-top,.card-bottom{padding-left:44px}}
 </style>
 </head>
 <body>
 <div class="app">
-  <h1>Wordbench</h1>
+  <h1>Wordbench by Shanit</h1>
   <p class="sub">Look words up, then practice them.</p>
 
   <div class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" id="t-dict" aria-selected="true" aria-controls="p-dict">Dictionary</button>
     <button class="tab" role="tab" id="t-flash" aria-selected="false" aria-controls="p-flash">Flashcards</button>
     <button class="tab" role="tab" id="t-gram" aria-selected="false" aria-controls="p-gram">Grammar</button>
+    <button class="tab" role="tab" id="t-sent" aria-selected="false" aria-controls="p-sent">Sentence</button>
   </div>
 
   <!-- DICTIONARY -->
@@ -204,6 +237,49 @@ ol li{margin:8px 0}
     <div class="g-words" id="gWords"></div>
     <div id="gDef" aria-live="polite"></div>
   </section>
+
+  <!-- SENTENCE -->
+  <section id="p-sent" role="tabpanel" aria-labelledby="t-sent" hidden>
+    <h2 class="sec-title">Sentence Structure</h2>
+    <p class="g-info">A sentence is a group of words that gives a complete idea. It has two main parts: a <b>subject</b> and a <b>predicate</b>. Under each part you can see the key terms that belong to it.</p>
+    <div class="s-cols">
+      <div class="s-col subjcol">
+        <div class="s-part subj"><span>The little dog</span><small>Subject</small></div>
+        <p class="s-note">Who or what the sentence is about. It has a noun or a pronoun.</p>
+        <div class="s-terms-title">Key terms in a subject</div>
+        <div id="sSubj"></div>
+      </div>
+      <div class="s-col predcol">
+        <div class="s-part pred"><span>chased the ball in the park.</span><small>Predicate</small></div>
+        <p class="s-note">What the subject does or is. It starts with the verb and has everything after the subject.</p>
+        <div class="s-terms-title">Key terms in a predicate</div>
+        <div id="sPred"></div>
+      </div>
+    </div>
+    <h3 class="sub-title">Joining and extra words</h3>
+    <div id="sExtra"></div>
+    <h3 class="sub-title">Core rules</h3>
+    <ol class="s-rules">
+      <li>Every sentence needs a subject and a verb.</li>
+      <li>Start with a capital letter. End with . ? or !</li>
+      <li>The subject and verb must agree: “She walks”, not “She walk”.</li>
+      <li>A common order is Subject, then Verb, then Object: “I eat rice.”</li>
+    </ol>
+
+    <h2 class="sec-title">Check your sentence</h2>
+    <form id="sForm">
+      <label for="sIn" class="s-label">Type sentence</label>
+      <div class="search">
+        <input id="sIn" type="text" placeholder="Type sentence" maxlength="400" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" required>
+        <button class="btn primary" type="submit" id="sBtn">OK</button>
+      </div>
+    </form>
+    <div class="s-out" aria-live="polite">
+      <div class="s-label">Corrected sentence</div>
+      <div class="s-result" id="sResult">Your corrected sentence will appear here.</div>
+      <div id="sNotes"></div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -218,13 +294,14 @@ const store = {
 /* ---------- tabs ---------- */
 function select(btns, active){ btns.forEach(b => b.setAttribute('aria-selected', b === active)); }
 function showMain(name){
-  [['dict','#t-dict'],['flash','#t-flash'],['gram','#t-gram']].forEach(([id, btn]) => {
+  [['dict','#t-dict'],['flash','#t-flash'],['gram','#t-gram'],['sent','#t-sent']].forEach(([id, btn]) => {
     $('#p-' + id).hidden = id !== name; $(btn).setAttribute('aria-selected', id === name);
   });
 }
 $('#t-dict').onclick = () => showMain('dict');
 $('#t-flash').onclick = () => showMain('flash');
 $('#t-gram').onclick = () => showMain('gram');
+$('#t-sent').onclick = () => showMain('sent');
 function showSub(name){
   [['prac','#s-prac'],['cust','#s-cust'],['done','#s-done']].forEach(([id, btn]) => {
     $('#' + id).hidden = id !== name; $(btn).setAttribute('aria-selected', id === name);
@@ -790,6 +867,90 @@ async function ensureExample(card){
   if (!a || (a.id !== 'notes' && a.id !== 'exIn')) { renderCustom(); renderDone(); }
 }
 
+/* ---------- sentence: structure guide + sentence checker ---------- */
+const SUBJ_TERMS = [
+ ['Noun','The name of a person, place, thing or idea. Most subjects have one.',['The ','teacher',' smiles.']],
+ ['Pronoun','A small word that takes the place of a noun, like I, you, he, she, it, we, they.',['','She',' smiles.']],
+ ['Article','The words a, an and the. They come before a noun.',['','The',' teacher smiles.']],
+ ['Adjective','Describes a noun and tells more about it.',['The ','kind',' teacher smiles.']]
+];
+const PRED_TERMS = [
+ ['Verb','The action or state word. The predicate always starts with it.',['The dog ','chased',' the ball.']],
+ ['Object','Who or what receives the action of the verb.',['The dog chased ','the ball','.']],
+ ['Complement','Words that finish the meaning after verbs like be, seem or feel.',['The dog is ','happy','.']],
+ ['Adverb','Tells how, when or where. It describes a verb.',['The dog runs ','quickly','.']],
+ ['Preposition','Shows place, time or direction. It starts a phrase like “in the park”.',['The dog runs ','in',' the park.']],
+ ['Adverbial','A word or phrase that tells when, where or how.',['The dog runs ','in the park','.']]
+];
+const EXTRA_TERMS = [
+ ['Conjunction','Joins words or parts of a sentence, like and, but, or, because.',['I like tea ','and',' coffee.']],
+ ['Interjection','Shows a strong feeling. It stands alone, outside the subject and predicate.',['','Wow','! The dog is fast.']]
+];
+function renderRows(id, list){
+  $(id).innerHTML = list.map(([name, def, [a, m, z]]) => `
+    <div class="s-row"><div class="s-name">${esc(name)}</div><div class="s-def">${esc(def)}</div>
+    <div class="ex-line">${esc(a)}<mark>${esc(m)}</mark>${esc(z)}</div></div>`).join('');
+}
+function renderStruct(){ renderRows('#sSubj', SUBJ_TERMS); renderRows('#sPred', PRED_TERMS); renderRows('#sExtra', EXTRA_TERMS); }
+
+const CONTR = { dont:"don't", doesnt:"doesn't", didnt:"didn't", cant:"can't", wont:"won't", isnt:"isn't", arent:"aren't", wasnt:"wasn't", werent:"weren't",
+  im:"I'm", ive:"I've", youre:"you're", thats:"that's", havent:"haven't", hasnt:"hasn't", couldnt:"couldn't", shouldnt:"shouldn't", wouldnt:"wouldn't" };
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+function finalize(t){                       // capital letter at the start, end mark at the end
+  let s = t.trim(); if (!s) return s;
+  s = cap(s);
+  if (!/[.!?…]["')\]]*$/.test(s))
+    s += /^(who|whom|whose|what|where|when|why|how|which|is|are|was|were|can|could|will|would|should|does|did)\b/i.test(s) ? '?' : '.';
+  return s;
+}
+function basicFix(t){                       // offline backup: simple, safe fixes only
+  let s = t.replace(/\s+/g, ' ').trim().replace(/\bi\b/g, 'I');
+  s = s.replace(/\b[A-Za-z]+\b/g, w => CONTR[w.toLowerCase()] ? (w[0] === w[0].toUpperCase() ? cap(CONTR[w.toLowerCase()]) : CONTR[w.toLowerCase()]) : w);
+  return finalize(s);
+}
+async function checkSentence(text){         // LanguageTool public grammar checker
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const r = await fetch('https://api.languagetool.org/v2/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+      body: new URLSearchParams({ text, language: 'en-US' }), signal: ctrl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json(), use = [];
+    let last = -1;
+    (data.matches || []).filter(m => m.replacements && m.replacements.length)
+      .sort((a, b) => a.offset - b.offset)
+      .forEach(m => { if (m.offset >= last) { use.push(m); last = m.offset + m.length; } });   // skip overlapping fixes
+    let out = text; const changes = [];
+    for (let i = use.length - 1; i >= 0; i--) {                    // apply from the end so earlier positions stay valid
+      const m = use[i], from = text.substr(m.offset, m.length), to = m.replacements[0].value;
+      out = out.slice(0, m.offset) + to + out.slice(m.offset + m.length);
+      changes.unshift({ from, to, msg: m.shortMessage || m.message || '' });
+    }
+    return { fixed: finalize(out), changes };
+  } finally { clearTimeout(timer); }
+}
+$('#sForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = $('#sIn').value.replace(/\s+/g, ' ').trim();
+  const res = $('#sResult'), notes = $('#sNotes'), btn = $('#sBtn');
+  notes.innerHTML = '';
+  if (!text) { res.textContent = 'Please type a sentence first.'; return; }
+  res.textContent = 'Checking…'; btn.disabled = true;
+  try {
+    const { fixed, changes } = await checkSentence(text);
+    res.textContent = fixed;
+    const shown = changes.filter(c => c.from.trim() && c.from !== c.to).slice(0, 6);
+    notes.innerHTML = fixed === text
+      ? '<p class="s-good">Looks good! No changes needed.</p>'
+      : '<div class="s-label">What changed</div><ul>' + (shown.length ? shown.map(c =>
+          `<li><b>“${esc(c.from)}”</b> → <b>“${esc(c.to)}”</b>${c.msg ? ' · ' + esc(c.msg) : ''}</li>`).join('') : '<li>Capital letter or end punctuation fixed.</li>') + '</ul>';
+  } catch (err) {
+    res.textContent = basicFix(text);
+    notes.innerHTML = '<p class="status error" style="margin:8px 0 0">The grammar checker could not be reached, so only basic fixes were made (capital letters, end punctuation and common contractions). Check your connection and try again for a full check.</p>';
+  } finally { btn.disabled = false; }
+});
+
 /* ---------- completed ---------- */
 function renderDone(){
   updateCounts();
@@ -951,6 +1112,7 @@ $('#addForm').addEventListener('submit', async e => {
 $('#addAnyway').addEventListener('click', () => finishAdd($('#newTerm').value.trim(), $('#newDef').value.trim()));
 
 renderGrammar();
+renderStruct();
 loadDeck();
 renderPractice();
 renderCustom();
