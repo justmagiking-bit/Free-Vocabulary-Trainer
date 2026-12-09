@@ -103,7 +103,10 @@ ol li{margin:8px 0}
 .ac-wrap{position:relative;flex:1;min-width:0}
 .ac-wrap input{width:100%}
 #suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:4px;list-style:none;background:#fff;border:1.5px solid var(--ink);border-radius:10px;box-shadow:0 10px 24px rgba(19,38,58,.18);max-height:300px;overflow-y:auto}
-#suggest li{padding:9px 12px;border-radius:6px;cursor:pointer;font-size:1.02rem}
+#suggest.up{top:auto;bottom:calc(100% + 4px)}
+#suggest li{padding:12px 12px;border-radius:6px;cursor:pointer;font-size:1.05rem;-webkit-tap-highlight-color:transparent}
+#suggest li.ac-msg{cursor:default;color:var(--muted);font-size:.92rem}
+#suggest li.ac-msg:hover{background:none}
 #suggest li b{font-weight:600;color:var(--accent)}
 #suggest li:hover,#suggest li[aria-selected=true]{background:var(--hi)}
 .btn.learnt{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -147,7 +150,7 @@ ol li{margin:8px 0}
   <section id="p-dict" role="tabpanel" aria-labelledby="t-dict">
     <form class="search" id="searchForm" role="search">
       <div class="ac-wrap">
-        <input id="q" type="search" placeholder="Search a word, e.g. ephemeral" aria-label="Search a word" autocomplete="off" spellcheck="false" required
+        <input id="q" type="search" placeholder="Search a word, e.g. ephemeral" aria-label="Search a word" autocomplete="off" autocapitalize="none" autocorrect="off" enterkeyhint="search" spellcheck="false" required
                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
         <ul id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
       </div>
@@ -810,12 +813,22 @@ $('#doneOut').addEventListener('click', e => {
   renderDone(); renderCustom();
 });
 
-/* ---------- autocomplete (Datamuse suggestions; the Free Dictionary API has no search endpoint) ---------- */
+/* ---------- autocomplete (Datamuse suggestions, Wiktionary as backup; built for touch screens too) ---------- */
 const qIn = $('#q'), acList = $('#suggest');
-let acItems = [], acIdx = -1, acTimer, acCtrl;
+let acItems = [], acIdx = -1, acTimer, acCtrl, acTouching = false;
+
 function acClose(){
-  acList.hidden = true; acList.innerHTML = ''; acItems = []; acIdx = -1;
+  acList.hidden = true; acList.innerHTML = ''; acItems = []; acIdx = -1; acList.classList.remove('up');
   qIn.setAttribute('aria-expanded', 'false'); qIn.removeAttribute('aria-activedescendant');
+}
+/* On a phone the keyboard covers the lower half of the screen, so open the list above the box when there is no room below. */
+function acPlace(){
+  const vv = window.visualViewport, top = vv ? vv.offsetTop : 0, h = vv ? vv.height : window.innerHeight;
+  const r = $('.ac-wrap').getBoundingClientRect();
+  const below = top + h - r.bottom - 12, above = r.top - top - 12;
+  const up = below < 170 && above > below;
+  acList.classList.toggle('up', up);
+  acList.style.maxHeight = Math.max(110, Math.min(300, up ? above : below)) + 'px';
 }
 function acRender(){
   const typed = qIn.value.trim();
@@ -826,31 +839,51 @@ function acRender(){
   acList.hidden = !acItems.length;
   qIn.setAttribute('aria-expanded', String(!!acItems.length));
   if (acIdx > -1) qIn.setAttribute('aria-activedescendant', 'sg' + acIdx); else qIn.removeAttribute('aria-activedescendant');
+  if (acItems.length) acPlace();
+}
+function acMessage(text){
+  acItems = []; acIdx = -1;
+  acList.innerHTML = `<li class="ac-msg" role="presentation">${esc(text)}</li>`;
+  acList.hidden = false; acPlace();
+}
+async function suggestDatamuse(term, signal){
+  const r = await fetch('https://api.datamuse.com/sug?max=8&s=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' }, signal });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return (await r.json()).map(x => x.word);
+}
+async function suggestWiktionary(term, signal){
+  const r = await fetch('https://en.wiktionary.org/w/api.php?action=opensearch&format=json&origin=*&limit=8&namespace=0&search=' + encodeURIComponent(term), { signal });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return ((await r.json())[1] || []).filter(w => /^[a-z][a-z' -]*$/i.test(w));
 }
 async function acFetch(term){
   if (acCtrl) acCtrl.abort();
-  acCtrl = new AbortController();
-  try {
-    const r = await fetch('https://api.datamuse.com/sug?max=8&s=' + encodeURIComponent(term), { headers: { 'Accept': 'application/json' }, signal: acCtrl.signal });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const data = await r.json();
-    if (qIn.value.trim() !== term) return;       // user kept typing; ignore stale results
-    acItems = data.map(x => x.word); acIdx = -1; acRender();
-  } catch (err) { if (err.name !== 'AbortError') acClose(); }  // suggestions are optional: fail quietly
+  const ctrl = acCtrl = new AbortController();
+  let words = null;
+  for (const f of [suggestDatamuse, suggestWiktionary]) {
+    try { words = await f(term, ctrl.signal); if (words.length) break; }
+    catch (err) { if (err.name === 'AbortError') return; }
+  }
+  if (ctrl.signal.aborted || qIn.value.trim() !== term) return;     // user kept typing: ignore old results
+  if (words === null) { acMessage('Suggestions unavailable. You can still search.'); return; }
+  acItems = words; acIdx = -1;
+  words.length ? acRender() : acClose();
 }
 function acChoose(i){
   const w = acItems[i]; if (!w) return;
-  qIn.value = w; acClose(); runSearch(w);
+  qIn.value = w; acClose();
+  if (window.matchMedia('(pointer: coarse)').matches) qIn.blur();   // hide the phone keyboard so the result is visible
+  runSearch(w);
 }
 qIn.addEventListener('input', () => {
   clearTimeout(acTimer);
   const term = qIn.value.trim();
   if (term.length < 2) { if (acCtrl) acCtrl.abort(); acClose(); return; }
-  acTimer = setTimeout(() => acFetch(term), 180);
+  acTimer = setTimeout(() => acFetch(term), 200);
 });
 qIn.addEventListener('keydown', e => {
   if (e.key === 'Escape') { acClose(); return; }
-  if (acList.hidden) return;
+  if (acList.hidden || !acItems.length) return;
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
     const n = acItems.length;
@@ -859,8 +892,16 @@ qIn.addEventListener('keydown', e => {
     const el = $('#sg' + acIdx); if (el) el.scrollIntoView({ block: 'nearest' });
   } else if (e.key === 'Enter' && acIdx > -1) { e.preventDefault(); acChoose(acIdx); }
 });
-acList.addEventListener('mousedown', e => { e.preventDefault(); const li = e.target.closest('li'); if (li) acChoose(+li.dataset.i); });
-qIn.addEventListener('blur', () => setTimeout(acClose, 120));
+/* Touch-safe selection: remember that a finger is on the list (so blur does not close it), and choose on click. */
+acList.addEventListener('pointerdown', () => { acTouching = true; });
+acList.addEventListener('mousedown', e => e.preventDefault());       // desktop: keep focus in the box
+acList.addEventListener('click', e => { acTouching = false; const li = e.target.closest('li[data-i]'); if (li) acChoose(+li.dataset.i); });
+document.addEventListener('pointerup', () => setTimeout(() => { acTouching = false; }, 400));
+document.addEventListener('pointercancel', () => setTimeout(() => { acTouching = false; }, 400));
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.ac-wrap')) acClose(); });
+qIn.addEventListener('blur', () => { if (!acTouching) setTimeout(() => { if (!acTouching) acClose(); }, 200); });
+qIn.addEventListener('focus', () => { if (acItems.length) { acList.hidden = false; acPlace(); } });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!acList.hidden) acPlace(); });
 $('#searchForm').addEventListener('submit', () => { clearTimeout(acTimer); if (acCtrl) acCtrl.abort(); acClose(); });
 
 /* The shortest definition is usually the simplest, so it is shown first and saved to cards. */
