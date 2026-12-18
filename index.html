@@ -170,8 +170,8 @@ mark{background:var(--hi);padding:0 3px;border-radius:3px;font-style:normal;font
 .api-box select{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-family:inherit;margin:4px 0 8px}
 .api-item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px;background:var(--card)}
 .api-item.on{border:2px solid var(--accent)}
-.backup{margin-top:30px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
-.backup summary{cursor:pointer;font-weight:600}
+.backup{margin-top:22px}
+#bkPanel{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px 16px 14px}
 .bk-check{display:flex;gap:8px;align-items:flex-start;font-size:.92rem;margin-bottom:10px}
 .bk-check input{margin-top:4px}
 .api-link{font-size:.92rem;overflow-wrap:anywhere;margin-bottom:8px}
@@ -238,6 +238,20 @@ mark{background:var(--hi);padding:0 3px;border-radius:3px;font-style:normal;font
 
     <div id="done" hidden>
       <div id="doneOut"></div>
+    </div>
+
+    <div class="backup" id="backup" hidden>
+      <button class="btn" type="button" id="bkToggle" aria-expanded="false" aria-controls="bkPanel">Save file</button>
+      <div id="bkPanel" hidden>
+        <p class="level-note" style="margin:10px 0">Your cards are stored only in this browser. Save them to one file, move the file to your other device (email, cloud drive or cable), then load it there.</p>
+        <label class="bk-check"><input type="checkbox" id="bkKeys"> Also include my API keys (anyone with the file can use them)</label>
+        <div class="actions">
+          <button class="btn primary" type="button" id="bkSave">Save to file</button>
+          <button class="btn" type="button" id="bkLoad">Load from file</button>
+          <input type="file" id="bkFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="status" id="bkStatus" aria-live="polite" style="margin:10px 0 0"></p>
+      </div>
     </div>
   </section>
 
@@ -315,18 +329,6 @@ mark{background:var(--hi);padding:0 3px;border-radius:3px;font-style:normal;font
       <div id="apiList"></div>
     </form>
   </section>
-
-  <details class="backup" id="backup">
-    <summary>Save file · use your cards on another device</summary>
-    <p class="level-note" style="margin:10px 0">Your cards are stored only in this browser. Save them to one file, move the file to your other device (email, cloud drive or cable), then load it there.</p>
-    <label class="bk-check"><input type="checkbox" id="bkKeys"> Also include my API keys (anyone with the file can use them)</label>
-    <div class="actions">
-      <button class="btn primary" type="button" id="bkSave">Save to file</button>
-      <button class="btn" type="button" id="bkLoad">Load from file</button>
-      <input type="file" id="bkFile" accept=".json,application/json" hidden>
-    </div>
-    <p class="status" id="bkStatus" aria-live="polite" style="margin:10px 0 0"></p>
-  </details>
 </div>
 
 <script>
@@ -353,6 +355,7 @@ function showSub(name){
   [['prac','#s-prac'],['cust','#s-cust'],['done','#s-done']].forEach(([id, btn]) => {
     $('#' + id).hidden = id !== name; $(btn).setAttribute('aria-selected', id === name);
   });
+  $('#backup').hidden = name === 'prac';       // Save file shows under My Cards and Completed only
   if (name === 'cust') renderCustom();
   if (name === 'done') renderDone();
 }
@@ -1259,6 +1262,9 @@ $('#sForm').addEventListener('submit', async e => {
 
 /* ---------- save file: move everything to another device ---------- */
 const bkSay = (t, bad) => { const el = $('#bkStatus'); el.textContent = t; el.classList.toggle('error', !!bad); };
+$('#bkToggle').addEventListener('click', () => {
+  const open = $('#bkPanel').hidden; $('#bkPanel').hidden = !open; $('#bkToggle').setAttribute('aria-expanded', open);
+});
 $('#bkSave').addEventListener('click', () => {
   const data = { wb_custom: custom, wb_done: completed, wb_level: level };
   if ($('#bkKeys').checked) { data.wb_apis = apis; data.wb_api_active = apiActive; }
